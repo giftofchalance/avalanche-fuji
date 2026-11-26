@@ -20,7 +20,7 @@ En la cadena de suministro, las guías de despacho y documentos de envío suelen
 | **Red** | Avalanche Fuji C-Chain (`Chain ID: 43113`) |
 | **Smart Contract (`RegistroEnvios`)** | [`0x7B179cB014F200C3D3077E6Dd35A85FDE3400414`](https://testnet.snowtrace.io/address/0x7B179cB014F200C3D3077E6Dd35A85FDE3400414) |
 | **Transacción de ejemplo (`GD-1001`)** | [`0x9a62b0...697ba97` en Snowtrace](https://testnet.snowtrace.io/tx/0x9a62b0096950d0b03c0301928bed428b30baa454ad93c9b38819e6b03697ba97) |
-| **Demo en vivo (Vercel)** | *(Por actualizar tras desplegar en Vercel)* |
+| **Demo en vivo (Vercel)** | [https://guias-despacho-in3863.vercel.app](https://guias-despacho-in3863.vercel.app) |
 
 ---
 
