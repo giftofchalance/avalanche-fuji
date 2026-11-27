@@ -22,6 +22,10 @@ import {
   calcularHuellaArchivo,
   formatearFecha,
 } from "@/lib/hash";
+import {
+  SelloBlockchain3D,
+  type EstadoVisual3D,
+} from "@/components/SelloBlockchain3D";
 
 type ResultadoVerificacion = {
   estadoResultado: "autentico" | "modificado" | "no_registrado";
@@ -109,6 +113,23 @@ export default function HomePage() {
       hash: estadoTxHash,
       chainId: TARGET_CHAIN_ID,
     });
+
+  // Estado visual del sello 3D (reacciona en vivo a lo que pasa en la app)
+  let estadoVisual3D: EstadoVisual3D = "neutral";
+  let etiqueta3D = "Sello criptográfico · Avalanche Fuji";
+  if (regFirmando || regConfirmando || estadoFirmando || estadoConfirmando) {
+    estadoVisual3D = "registrando";
+    etiqueta3D = "Confirmando bloque en Avalanche Fuji...";
+  } else if (resultado?.estadoResultado === "autentico") {
+    estadoVisual3D = "autentico";
+    etiqueta3D = "✓ Huella verificada · Documento auténtico";
+  } else if (resultado?.estadoResultado === "modificado") {
+    estadoVisual3D = "modificado";
+    etiqueta3D = "✕ Alerta · Documento alterado";
+  } else if (regConfirmado) {
+    estadoVisual3D = "autentico";
+    etiqueta3D = "✓ Registro inmutable guardado en Fuji";
+  }
 
   async function manejarArchivoRegistro(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -253,7 +274,6 @@ export default function HomePage() {
     await consultarEnvio(idLimpio, verHuella);
   }
 
-  // Refrescar el estado mostrado en pantalla cuando se confirma un cambio de estado
   useEffect(() => {
     if (estadoConfirmado && resultado?.idConsultado && verHuella) {
       void consultarEnvio(resultado.idConsultado, verHuella);
@@ -280,43 +300,44 @@ export default function HomePage() {
     address.toLowerCase() === resultado.registrador.toLowerCase();
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Encabezado */}
-      <header className="bg-white border-b border-slate-200">
-        <div className="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-600 text-white font-bold text-sm">
-                S
+    <div className="min-h-screen flex flex-col bg-slate-100">
+      {/* Barra superior + Hero 3D */}
+      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white border-b border-slate-800">
+        {/* Navegación */}
+        <header className="max-w-5xl mx-auto px-4 pt-4 pb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 text-white font-bold text-base shadow-lg shadow-red-600/30">
+              S
+            </span>
+            <div>
+              <span className="text-base font-bold tracking-tight text-white">
+                Stellar
               </span>
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                Stellar · Guías de Despacho Verificables
-              </h1>
+              <span className="ml-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/10 text-slate-300 border border-white/10">
+                Avalanche Fuji · 43113
+              </span>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Notaría digital en Avalanche Fuji (Chain ID 43113) · Solo se guarda la huella SHA-256, nunca el documento.
-            </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {mounted && isConnected ? (
               <>
                 <span
                   className={`text-xs font-medium px-2.5 py-1.5 rounded-full border ${
                     redCorrecta
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      : "bg-amber-50 text-amber-800 border-amber-300"
+                      ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
+                      : "bg-amber-500/15 text-amber-300 border-amber-400/30"
                   }`}
                 >
-                  {redCorrecta ? "Fuji (43113)" : `Red incorrecta (${chainId})`}
+                  {redCorrecta ? "● Fuji (43113)" : `▲ Red incorrecta (${chainId})`}
                 </span>
-                <span className="text-xs font-mono bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-200">
+                <span className="text-xs font-mono bg-white/10 text-slate-100 px-2.5 py-1.5 rounded-lg border border-white/15">
                   {acortarDireccion(address || "")}
                 </span>
                 <button
                   type="button"
                   onClick={() => disconnect()}
-                  className="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  className="text-xs font-medium px-3 py-1.5 rounded-lg border border-white/20 text-slate-200 hover:bg-white/10 transition cursor-pointer"
                 >
                   Desconectar
                 </button>
@@ -326,20 +347,73 @@ export default function HomePage() {
                 type="button"
                 disabled={!mounted || conectandoWallet}
                 onClick={() => connect({ connector: injected() })}
-                className="text-sm font-semibold px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                className="text-sm font-semibold px-4 py-2 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 text-white hover:from-red-600 hover:to-rose-700 shadow-lg shadow-red-600/25 disabled:opacity-50 transition cursor-pointer"
               >
                 {conectandoWallet ? "Conectando..." : "Conectar Wallet"}
               </button>
             )}
           </div>
-        </div>
-      </header>
+        </header>
+
+        {/* Hero con modelo 3D Three.js */}
+        <section className="max-w-5xl mx-auto px-4 pt-4 pb-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div className="md:col-span-7 space-y-4">
+            <div className="inline-flex items-center gap-2 text-xs font-medium px-3 py-1 rounded-full bg-white/10 text-slate-200 border border-white/15">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              Contrato verificado en Snowtrace · Sin intermediarios
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
+              Guías de Despacho{" "}
+              <span className="bg-gradient-to-r from-red-400 via-rose-300 to-sky-300 bg-clip-text text-transparent">
+                Inmutables y Verificables
+              </span>
+            </h1>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
+              Registra la huella digital <strong className="text-white">SHA-256</strong> de
+              tus documentos de envío en Avalanche Fuji y permite que cualquier cliente o
+              auditor compruebe al instante si el archivo fue alterado.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1 text-xs text-slate-300">
+              <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">
+                🔒 El documento nunca sale del navegador
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">
+                ⛓️ Imposible sobrescribir registros
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">
+                ⚡ Verificación pública y gratis
+              </span>
+            </div>
+          </div>
+
+          <div className="md:col-span-5 flex flex-col items-center">
+            <div className="w-full rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-sm p-2 shadow-2xl">
+              <SelloBlockchain3D estado={estadoVisual3D} />
+              <div className="text-center pb-2">
+                <span
+                  className={`inline-block text-[11px] font-medium px-2.5 py-1 rounded-full border ${
+                    estadoVisual3D === "autentico"
+                      ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
+                      : estadoVisual3D === "modificado"
+                        ? "bg-rose-500/15 text-rose-300 border-rose-400/30"
+                        : estadoVisual3D === "registrando"
+                          ? "bg-sky-500/15 text-sky-300 border-sky-400/30"
+                          : "bg-white/10 text-slate-300 border-white/15"
+                  }`}
+                >
+                  {etiqueta3D}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
 
       {/* Contenido principal */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8 space-y-6">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 -mt-5 pb-10 space-y-6">
         {/* Aviso si falta wallet instalada */}
         {mounted && errorConexion && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 shadow-sm">
             No se detectó una wallet en tu navegador. Instala <strong>Core</strong> o{" "}
             <strong>MetaMask</strong> y recarga la página.
           </div>
@@ -347,7 +421,7 @@ export default function HomePage() {
 
         {/* Aviso obligatorio si está en otra red */}
         {mounted && isConnected && !redCorrecta && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
             <div className="text-sm text-amber-900">
               <strong>Red equivocada:</strong> tu wallet está conectada a la red{" "}
               <code className="font-mono">{chainId}</code>. Esta aplicación funciona
@@ -367,12 +441,12 @@ export default function HomePage() {
         {/* Dos cajas principales */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* CAJA 1: REGISTRAR */}
-          <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col gap-4">
+          <section className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-red-600 shadow-md p-6 flex flex-col gap-4">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-red-600">
+              <span className="text-xs font-bold uppercase tracking-wider text-red-600">
                 Caja 1 · Empresa emisora
               </span>
-              <h2 className="text-lg font-bold text-slate-900 mt-0.5">
+              <h2 className="text-xl font-bold text-slate-900 mt-0.5">
                 Registrar guía de despacho
               </h2>
               <p className="text-sm text-slate-600 mt-1">
@@ -385,36 +459,38 @@ export default function HomePage() {
               <div>
                 <label
                   htmlFor="reg-id"
-                  className="block text-sm font-medium text-slate-700 mb-1"
+                  className="block text-sm font-semibold text-slate-700 mb-1"
                 >
                   ID de envío
                 </label>
                 <input
                   id="reg-id"
                   type="text"
-                  placeholder="Ej: GD-1001"
+                  placeholder="Ej: GD-1003"
                   value={regId}
                   onChange={(e) => {
                     setRegId(e.target.value);
                     setRegErrorLocal("");
                   }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="reg-file"
-                  className="block text-sm font-medium text-slate-700 mb-1"
+                  className="block text-sm font-semibold text-slate-700 mb-1"
                 >
                   Documento de envío (PDF, imagen, TXT, etc.)
                 </label>
-                <input
-                  id="reg-file"
-                  type="file"
-                  onChange={manejarArchivoRegistro}
-                  className="block w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200 cursor-pointer"
-                />
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100/80 transition p-3">
+                  <input
+                    id="reg-file"
+                    type="file"
+                    onChange={manejarArchivoRegistro}
+                    className="block w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer"
+                  />
+                </div>
               </div>
 
               {regCalculando && (
@@ -422,11 +498,11 @@ export default function HomePage() {
               )}
 
               {regHuella && (
-                <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1">
-                  <p className="text-xs font-medium text-slate-700">
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
+                  <p className="text-xs font-semibold text-slate-700">
                     Archivo: <span className="font-normal">{regArchivoNombre}</span>
                   </p>
-                  <p className="text-xs font-medium text-slate-700">
+                  <p className="text-xs font-semibold text-slate-700">
                     Huella digital (SHA-256):
                   </p>
                   <p className="text-xs font-mono text-slate-600 break-all">
@@ -445,7 +521,7 @@ export default function HomePage() {
                   regFirmando ||
                   regConfirmando
                 }
-                className="w-full py-2.5 px-4 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:bg-slate-300 disabled:text-slate-500 cursor-pointer disabled:cursor-not-allowed"
+                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white text-sm font-semibold hover:from-red-700 hover:to-rose-700 shadow-sm disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 transition cursor-pointer disabled:cursor-not-allowed"
               >
                 {!mounted || !isConnected
                   ? "Conecta tu wallet para registrar"
@@ -460,22 +536,22 @@ export default function HomePage() {
             </form>
 
             {(regErrorLocal || regErrorWrite) && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
                 {regErrorLocal || formatearErrorContrato(regErrorWrite)}
               </div>
             )}
 
             {regTxHash && (
               <div
-                className={`rounded-lg border p-3 text-xs space-y-1.5 ${
+                className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
                   regConfirmado
                     ? "border-emerald-200 bg-emerald-50 text-emerald-900"
                     : "border-sky-200 bg-sky-50 text-sky-900"
                 }`}
               >
-                <p className="font-semibold">
+                <p className="font-bold">
                   {regConfirmado
-                    ? "¡Envío registrado con éxito en Avalanche Fuji!"
+                    ? "✓ ¡Envío registrado con éxito en Avalanche Fuji!"
                     : "Transacción enviada, esperando confirmación..."}
                 </p>
                 <p className="font-mono break-all text-[11px] opacity-80">
@@ -494,12 +570,12 @@ export default function HomePage() {
           </section>
 
           {/* CAJA 2: VERIFICAR */}
-          <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col gap-4">
+          <section className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-md p-6 flex flex-col gap-4">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
                 Caja 2 · Auditoría pública (Gratis)
               </span>
-              <h2 className="text-lg font-bold text-slate-900 mt-0.5">
+              <h2 className="text-xl font-bold text-slate-900 mt-0.5">
                 Verificar documento
               </h2>
               <p className="text-sm text-slate-600 mt-1">
@@ -512,37 +588,39 @@ export default function HomePage() {
               <div>
                 <label
                   htmlFor="ver-id"
-                  className="block text-sm font-medium text-slate-700 mb-1"
+                  className="block text-sm font-semibold text-slate-700 mb-1"
                 >
                   ID de envío
                 </label>
                 <input
                   id="ver-id"
                   type="text"
-                  placeholder="Ej: GD-1001"
+                  placeholder="Ej: GD-1002"
                   value={verId}
                   onChange={(e) => {
                     setVerId(e.target.value);
                     setVerError("");
                     setResultado(null);
                   }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="ver-file"
-                  className="block text-sm font-medium text-slate-700 mb-1"
+                  className="block text-sm font-semibold text-slate-700 mb-1"
                 >
                   Archivo a verificar
                 </label>
-                <input
-                  id="ver-file"
-                  type="file"
-                  onChange={manejarArchivoVerificacion}
-                  className="block w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200 cursor-pointer"
-                />
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100/80 transition p-3">
+                  <input
+                    id="ver-file"
+                    type="file"
+                    onChange={manejarArchivoVerificacion}
+                    className="block w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer"
+                  />
+                </div>
               </div>
 
               {verCalculando && (
@@ -550,8 +628,8 @@ export default function HomePage() {
               )}
 
               {verHuella && (
-                <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1">
-                  <p className="text-xs font-medium text-slate-700">
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
+                  <p className="text-xs font-semibold text-slate-700">
                     Archivo: <span className="font-normal">{verArchivoNombre}</span>
                   </p>
                   <p className="text-xs font-mono text-slate-600 break-all">
@@ -563,14 +641,14 @@ export default function HomePage() {
               <button
                 type="submit"
                 disabled={!verId.trim() || !verHuella || verConsultando}
-                className="w-full py-2.5 px-4 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 disabled:bg-slate-300 disabled:text-slate-500 cursor-pointer disabled:cursor-not-allowed"
+                className="w-full py-3 px-4 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 shadow-sm disabled:bg-slate-300 disabled:text-slate-500 transition cursor-pointer disabled:cursor-not-allowed"
               >
                 {verConsultando ? "Consultando en Fuji..." : "Verificar autenticidad"}
               </button>
             </form>
 
             {verError && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
                 {verError}
               </div>
             )}
@@ -617,7 +695,6 @@ export default function HomePage() {
                   </div>
                 )}
 
-                {/* Controles opcionales de estado: visibles solo para quien registró el envío */}
                 {esRegistrador && redCorrecta && (
                   <div className="pt-3 border-t border-black/10 space-y-2">
                     <p className="text-xs font-semibold">
@@ -677,7 +754,7 @@ export default function HomePage() {
               rel="noopener noreferrer"
               className="font-mono text-slate-700 underline hover:text-red-600"
             >
-              Contrato: {acortarDireccion(CONTRACT_ADDRESS)} en Snowtrace ↗
+              Contrato verificado: {acortarDireccion(CONTRACT_ADDRESS)} en Snowtrace ↗
             </a>
           )}
         </div>
